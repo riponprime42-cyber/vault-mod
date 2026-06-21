@@ -1,65 +1,107 @@
 
-"use client"
+'use client';
 
-import { useState, useEffect } from 'react';
-import { useAppStore } from '@/lib/store';
+import { useState, useEffect, useMemo } from 'react';
+import { 
+  signInWithEmailAndPassword, 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  signOut,
+  User as FirebaseUser
+} from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth as useFirebaseAuth, useFirestore, useUser } from '@/firebase';
 
 export type AuthUser = {
-  email: string;
+  uid: string;
+  email: string | null;
   isAdmin: boolean;
   status: 'active' | 'blocked' | 'banned';
 };
 
 const ADMIN_EMAIL = 'riponprime42@gmail.com';
-const ADMIN_PASS = 'alvikhan1234@';
 
 export function useAuth() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const auth = useFirebaseAuth();
+  const db = useFirestore();
+  const { user: firebaseUser, isLoading: userLoading } = useUser();
+  const [profile, setProfile] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const { users, addUser } = useAppStore();
 
   useEffect(() => {
-    const saved = localStorage.getItem('vaultmod-auth');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      // Check status from store
-      const storeUser = users.find(u => u.email === parsed.email);
-      if (storeUser) {
-        setUser({ ...parsed, status: storeUser.status });
+    async function syncProfile() {
+      if (firebaseUser) {
+        const docRef = doc(db, 'users', firebaseUser.uid);
+        const docSnap = await getDoc(docRef);
+        
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setProfile({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            isAdmin: data.isAdmin || firebaseUser.email === ADMIN_EMAIL,
+            status: data.status || 'active'
+          });
+        } else {
+          // Create new profile if it doesn't exist
+          const newProfile: Partial<AuthUser> = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            isAdmin: firebaseUser.email === ADMIN_EMAIL,
+            status: 'active'
+          };
+          await setDoc(docRef, {
+            ...newProfile,
+            lastSeen: serverTimestamp()
+          }, { merge: true });
+          
+          setProfile({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            isAdmin: firebaseUser.email === ADMIN_EMAIL,
+            status: 'active'
+          });
+        }
       } else {
-        setUser(parsed);
+        setProfile(null);
       }
+      setIsLoading(false);
     }
-    setIsLoading(false);
-  }, [users]);
 
-  const login = (email: string, pass: string) => {
-    let isAdmin = false;
-    if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
-      isAdmin = true;
+    if (!userLoading) {
+      syncProfile();
     }
-    
-    // Check if user is blocked or banned in store
-    const storeUser = users.find(u => u.email === email);
-    const status = storeUser?.status || 'active';
+  }, [firebaseUser, userLoading, db]);
 
-    const newUser: AuthUser = { email, isAdmin, status };
-    setUser(newUser);
-    addUser(email);
-    localStorage.setItem('vaultmod-auth', JSON.stringify(newUser));
-    return { success: true, status };
+  const login = async (email: string, pass: string) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
   };
 
-  const loginGoogle = () => {
-    // Mocking Google login for riponprime if chosen
-    const email = 'riponprime42@gmail.com'; 
-    return login(email, ADMIN_PASS);
+  const loginGoogle = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('vaultmod-auth');
+  const logout = async () => {
+    await signOut(auth);
   };
 
-  return { user, login, loginGoogle, logout, isLoading, isAdmin: user?.isAdmin };
+  return { 
+    user: profile, 
+    login, 
+    loginGoogle, 
+    logout, 
+    isLoading: isLoading || userLoading, 
+    isAdmin: profile?.isAdmin 
+  };
 }

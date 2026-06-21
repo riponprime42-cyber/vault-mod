@@ -1,0 +1,26 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Extended user information including status and permissions.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["active", "blocked", "banned"], "description": "Access status of the user." },
+        "isAdmin": { "type": "boolean", "description": "Whether the user has administrative privileges." },
+        "lastSeen": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status"]
+    }
+  },
+  "auth": {
+    "providers": ["password", "google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/UserProfile" },
+      "description": "Stores extended user profile data."
+    }
+  }
+}

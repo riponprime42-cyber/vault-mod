@@ -1,5 +1,5 @@
 
-"use client"
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Shield, Mail, Lock } from 'lucide-react';
+import { Shield, Mail, Lock, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export default function AuthPage() {
@@ -20,21 +20,24 @@ export default function AuthPage() {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const { success, status } = login(email, password);
+    const { success, error } = await login(email, password);
     if (success) {
-      if (status === 'active') {
-        toast({ title: "Welcome back!", description: "Login successful." });
-        router.push('/');
-      }
+      toast({ title: "Welcome back!", description: "Login successful." });
+      router.push('/');
+    } else {
+      toast({ title: "Authentication Failed", description: error || "Please check your credentials.", variant: "destructive" });
     }
     setIsLoading(false);
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
     setIsLoading(true);
-    const { success } = loginGoogle();
+    const { success, error } = await loginGoogle();
     if (success) {
+      toast({ title: "Welcome back!", description: "Google login successful." });
       router.push('/');
+    } else {
+       toast({ title: "Google Login Failed", description: error || "Try again later.", variant: "destructive" });
     }
     setIsLoading(false);
   };
@@ -84,6 +87,7 @@ export default function AuthPage() {
           </div>
 
           <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {isLoading ? "Signing in..." : "Sign In"}
           </Button>
         </form>
@@ -99,7 +103,7 @@ export default function AuthPage() {
         </Button>
         
         <div className="text-center text-xs text-muted-foreground mt-4">
-          Admin login: riponprime42@gmail.com / alvikhan1234@
+          Admin login: riponprime42@gmail.com
         </div>
       </div>
     </div>
