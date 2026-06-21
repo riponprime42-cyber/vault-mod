@@ -17,6 +17,24 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
     setIsMounted(true);
   }, []);
 
+  // Perform navigation in useEffect to avoid updating Router state during render
+  useEffect(() => {
+    if (!isMounted || isLoading) return;
+
+    // Redirect if admin access is required but user is not admin
+    if (adminOnly && !user?.isAdmin) {
+      router.replace('/');
+      return;
+    }
+
+    // Redirect to login if user is not authenticated and path is not public
+    const publicPaths = ['/auth', '/', '/privacy', '/feedback'];
+    if (!user && !publicPaths.includes(pathname)) {
+      router.replace('/auth');
+      return;
+    }
+  }, [user, isLoading, isMounted, adminOnly, router, pathname]);
+
   if (!isMounted || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -61,15 +79,10 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
     );
   }
 
-  if (adminOnly && !user?.isAdmin) {
-    router.replace('/');
-    return null;
-  }
-
-  if (!user && pathname !== '/auth' && pathname !== '/' && pathname !== '/privacy' && pathname !== '/feedback') {
-    router.replace('/auth');
-    return null;
-  }
+  // Prevent rendering children if authorized state is being determined or redirect is pending
+  const publicPaths = ['/auth', '/', '/privacy', '/feedback'];
+  if (adminOnly && !user?.isAdmin) return null;
+  if (!user && !publicPaths.includes(pathname)) return null;
 
   return <>{children}</>;
 }
