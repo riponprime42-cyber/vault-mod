@@ -1,0 +1,23 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Futuristic tech background",
+      "imageUrl": "https://picsum.photos/seed/vaultmod1/1200/600",
+      "imageHint": "cyberpunk technology"
+    },
+    {
+      "id": "apk-game",
+      "description": "Gaming Mod APK placeholder",
+      "imageUrl": "https://picsum.photos/seed/game1/400/300",
+      "imageHint": "gaming app"
+    },
+    {
+      "id": "apk-tool",
+      "description": "Utility Mod APK placeholder",
+      "imageUrl": "https://picsum.photos/seed/tool1/400/300",
+      "imageHint": "utility tool"
+    }
+  ]
+}
