@@ -4,7 +4,7 @@
 import { useAuth } from '@/hooks/use-auth';
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { AlertCircle, Ban } from 'lucide-react';
+import { AlertCircle, Ban, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function AuthGuard({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) {
@@ -17,19 +17,21 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
     setIsMounted(true);
   }, []);
 
-  // Perform navigation in useEffect to avoid updating Router state during render
   useEffect(() => {
     if (!isMounted || isLoading) return;
 
-    // Redirect if admin access is required but user is not admin
-    if (adminOnly && !user?.isAdmin) {
+    // Public paths that don't require authentication
+    const publicPaths = ['/auth', '/', '/privacy', '/feedback'];
+    const isPublicPath = publicPaths.includes(pathname);
+
+    // If admin access is required but user is not admin, redirect to home
+    if (adminOnly && user && !user.isAdmin) {
       router.replace('/');
       return;
     }
 
     // Redirect to login if user is not authenticated and path is not public
-    const publicPaths = ['/auth', '/', '/privacy', '/feedback'];
-    if (!user && !publicPaths.includes(pathname)) {
+    if (!user && !isPublicPath) {
       router.replace('/auth');
       return;
     }
@@ -38,7 +40,7 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
   if (!isMounted || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        <Loader2 className="animate-spin h-8 w-8 text-primary" />
       </div>
     );
   }
@@ -53,7 +55,7 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-headline font-bold">Account Banned</h1>
-            <p className="text-muted-foreground">Your account has been permanently banned for violating our community guidelines. Please sign in with another account.</p>
+            <p className="text-muted-foreground">Your account has been permanently banned for violating our community guidelines.</p>
           </div>
           <Button onClick={logout} className="w-full">Sign in with another account</Button>
         </div>
@@ -71,7 +73,7 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-headline font-bold">Access Restricted</h1>
-            <p className="text-muted-foreground">Your account has been temporarily blocked. Please wait 48 hours before attempting to access VaultMod again.</p>
+            <p className="text-muted-foreground">Your account has been temporarily blocked. Please wait before attempting to access again.</p>
           </div>
           <Button variant="outline" onClick={logout} className="w-full">Logout</Button>
         </div>
@@ -79,7 +81,7 @@ export function AuthGuard({ children, adminOnly = false }: { children: React.Rea
     );
   }
 
-  // Prevent rendering children if authorized state is being determined or redirect is pending
+  // Final check to prevent flashing unauthorized content
   const publicPaths = ['/auth', '/', '/privacy', '/feedback'];
   if (adminOnly && !user?.isAdmin) return null;
   if (!user && !publicPaths.includes(pathname)) return null;
