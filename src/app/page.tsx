@@ -6,7 +6,7 @@ import { useAppStore } from '@/lib/store';
 import { AuthGuard } from '@/components/auth-guard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Download, Search, LayoutGrid, List } from 'lucide-react';
+import { Download, Search, LayoutGrid, List, Package, Shield } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import Image from 'next/image';
