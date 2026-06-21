@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { MessageSquareSend, Mail } from 'lucide-react';
+import { Send, Mail } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -31,7 +31,7 @@ export default function FeedbackPage() {
     setIsSubmitting(true);
     const fb = {
       id: Math.random().toString(36).substr(2, 9),
-      email: user.email,
+      email: user.email || 'Anonymous',
       message,
       date: new Date().toISOString()
     };
@@ -51,7 +51,7 @@ export default function FeedbackPage() {
         <Card className="border-border/40 shadow-2xl">
           <CardHeader className="text-center space-y-2">
              <div className="mx-auto bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mb-4">
-                <MessageSquareSend className="h-8 w-8 text-primary" />
+                <Send className="h-8 w-8 text-primary" />
              </div>
              <CardTitle className="text-3xl font-headline font-bold">Community Feedback</CardTitle>
              <CardDescription>Tell us what features you'd like to see next or report a bug.</CardDescription>
